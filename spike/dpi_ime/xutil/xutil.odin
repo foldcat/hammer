@@ -20,7 +20,7 @@ resource_manager_string :: proc(display: ^xlib.Display) -> (string, bool) {
 	act_type: xlib.Atom
 	act_format: i32
 	nitems, bytes_after: uint
-	props: rawptr
+	props: [^]u8
 	status := xlib.GetWindowProperty(
 		display,
 		xlib.DefaultRootWindow(display),
@@ -41,7 +41,7 @@ resource_manager_string :: proc(display: ^xlib.Display) -> (string, bool) {
 		}
 		return "", false
 	}
-	data := ([^]u8)(props)
+	data := props
 	out, err := strings.clone(string(data[:nitems]), context.allocator)
 	xlib.Free(props)
 	if err != nil {

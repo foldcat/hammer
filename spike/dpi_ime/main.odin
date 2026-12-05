@@ -421,7 +421,7 @@ xim_mode :: proc() -> int {
 		saved_keysyms = [2]xlib.KeySym{original[0], original[1]}
 		xlib.Free(original_ptr)
 		remap := [2]xlib.KeySym{xlib.KeySym.XK_dead_acute, xlib.KeySym.XK_dead_acute}
-		xlib.ChangeKeyboardMapping(dpy, dead_kc, 2, &remap[0], 1)
+		xlib.ChangeKeyboardMapping(dpy, i32(dead_kc), 2, &remap[0], 1)
 		xlib.Sync(dpy, false)
 		remap_done = true
 		// Drain the MappingNotify events so Xlib's client-side keymap
@@ -438,7 +438,7 @@ xim_mode :: proc() -> int {
 		fmt.printf("note: remapped keycode %d to dead_acute (drained %d event(s))\n", dead_kc, drained)
 	}
 	defer if remap_done {
-		xlib.ChangeKeyboardMapping(dpy, dead_kc, 2, &saved_keysyms[0], 1)
+		xlib.ChangeKeyboardMapping(dpy, i32(dead_kc), 2, &saved_keysyms[0], 1)
 		xlib.Sync(dpy, false)
 	}
 

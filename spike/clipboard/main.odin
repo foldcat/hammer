@@ -426,7 +426,7 @@ get :: proc(
 	act_type: xlib.Atom
 	act_format: i32
 	nitems, bytes_after: uint
-	props: rawptr
+	props: [^]u8
 	status := xlib.GetWindowProperty(
 		display, window, atoms.data_prop,
 		0, 1_000_000, false, xlib.AnyPropertyType,
@@ -489,7 +489,7 @@ get :: proc(
 			return 1
 		}
 		if nitems > 0 {
-			data := ([^]u8)(props)
+			data := props
 			append(&buf, ..data[:nitems])
 		}
 		xlib.Free(props)
@@ -552,7 +552,7 @@ incr_receive_loop :: proc(
 		act_type: xlib.Atom
 		act_format: i32
 		nitems, bytes_after: uint
-		props: rawptr
+		props: [^]u8
 		// delete=true: the property deletion that follows this read is
 		// the acknowledgment that requests the next chunk from the owner.
 		status := xlib.GetWindowProperty(
@@ -589,7 +589,7 @@ incr_receive_loop :: proc(
 			xlib.Free(props)
 			return false
 		}
-		data := ([^]u8)(props)
+		data := props
 		append(buf, ..data[:n])
 		xlib.Free(props)
 	}

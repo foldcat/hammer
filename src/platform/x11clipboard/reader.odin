@@ -15,7 +15,7 @@ Property :: struct {
 	actual_format: i32,
 	nitems:        uint,
 	bytes_after:   uint,
-	data:          rawptr,
+	data:          [^]u8,
 }
 
 handle_selection_notify :: proc(state: ^State, event: xlib.XSelectionEvent, allocator: runtime.Allocator) {
@@ -142,7 +142,7 @@ append_property :: proc(state: ^State, property: Property, allocator: runtime.Al
 		return errs.new(.Resource_Limit, "clipboard: growing the input buffer failed", allocator = allocator)
 	}
 	if count > 0 {
-		data := ([^]u8)(property.data)
+		data := property.data
 		append(&state.read.buf, ..data[:count])
 	}
 	return {}

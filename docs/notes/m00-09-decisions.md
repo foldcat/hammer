@@ -65,7 +65,7 @@ Pinned (recorded in-repo, verified this session):
 
 | Component      | Pin                                                                                    | Where recorded                                   |
 | -------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Odin toolchain | `dev-2026-11` (`/home/user/Builds/odin/odin`)                                          | ROADMAP M00.02; verified `odin version`          |
+| Odin toolchain | `dev-2026-12` (`/home/user/Builds/odin/odin`)                                          | ROADMAP M00.02; verified `odin version`          |
 | Sokol bindings | sokol-odin submodule `ae94aa54d4ecbd7503e299694fa8dc328607d255`                        | `.gitmodules`; `git submodule status`            |
 | Sokol C        | floooh/sokol `93aa187b5d387cc24b7290b3ca3f13f61e139e7c`, sha256 `3e5a1b36…785c9`, zlib | `make.odin`; `third_party/sokol-c/SOURCE_COMMIT` |
 

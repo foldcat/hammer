@@ -62,7 +62,7 @@ query_window_monitor_dpi :: proc() -> (f32, bool) {
 		return 0, false
 	}
 	attributes: xlib.XWindowAttributes
-	if xlib.GetWindowAttributes(display, window, &attributes) == 0 || attributes.width <= 0 || attributes.height <= 0 {
+	if !xlib.GetWindowAttributes(display, window, &attributes) || attributes.width <= 0 || attributes.height <= 0 {
 		return 0, false
 	}
 	root := xlib.DefaultRootWindow(display)

@@ -89,7 +89,7 @@ test_x11_preedit_callbacks_and_dead_key_commits :: proc(t: ^testing.T) {
 		saved = {original_keys[0], original_keys[1]}
 		xlib.Free(original)
 		replacement := [2]xlib.KeySym{xlib.KeySym.XK_dead_acute, xlib.KeySym.XK_dead_acute}
-		xlib.ChangeKeyboardMapping(display, dead_key, 2, &replacement[0], 1)
+		xlib.ChangeKeyboardMapping(display, i32(dead_key), 2, &replacement[0], 1)
 		xlib.Sync(display, false)
 		remapped = true
 		for xlib.Pending(display) > 0 {
@@ -101,7 +101,7 @@ test_x11_preedit_callbacks_and_dead_key_commits :: proc(t: ^testing.T) {
 		}
 	}
 	defer if remapped {
-		xlib.ChangeKeyboardMapping(display, dead_key, 2, &saved[0], 1)
+		xlib.ChangeKeyboardMapping(display, i32(dead_key), 2, &saved[0], 1)
 		xlib.Sync(display, false)
 	}
 
