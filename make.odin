@@ -163,7 +163,7 @@ FREETYPE_PKG_VERSION :: "26.7.20" // FreeType 2.15.0 libtool/pkg-config version
 HARFBUZZ_VERSION :: "12.3.2"
 ICU_VERSION :: "78.3"
 FONTCONFIG_VERSION :: "2.18.4"
-SHADERC_VERSION :: "shaderc-2026.3"
+SHADERC_VERSION :: "shaderc-2026.4"
 
 // Generated static-library staging directory for text dependencies. Static
 // archives (system libs staged by symlink, vendored HarfBuzz/fontconfig copied
