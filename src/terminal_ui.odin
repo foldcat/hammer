@@ -1,6 +1,5 @@
 package main
 
-import "base:runtime"
 import "core:fmt"
 import "core:log"
 import "core:os"
@@ -135,17 +134,16 @@ editor_alloc_terminal_buffer :: proc(argv: []string, name: string) -> (^Editor_B
 		}
 		// The grid and its scratch buffers churn (scrollback lines are
 		// allocated and trimmed, cells are rebuilt on resize, style runs grow),
-		// so they must use a free-capable allocator. The permanent arena cannot
-		// free individual allocations (AGENTS.md §10.5); using it here would
-		// leak every scrolled-off line for the life of the process.
-		if err := console.grid_stream_init(&buffer.terminal.grid, TERMINAL_ROWS, TERMINAL_COLS, 0, runtime.heap_allocator()); !errs.ok(err) {
+		// so they must use a free-capable allocator (context.allocator, which
+		// is backed by the regular/tracking default allocator).
+		if err := console.grid_stream_init(&buffer.terminal.grid, TERMINAL_ROWS, TERMINAL_COLS, 0, context.allocator); !errs.ok(err) {
 			txn.doc_destroy(&buffer.doc)
 			buffer^ = {}
 			editor_terminal_stop_destroy(&pty)
 			return nil, err
 		}
-		buffer.terminal.render = make([dynamic]byte, runtime.heap_allocator())
-		buffer.terminal.styles = make([dynamic]console.Style_Run, runtime.heap_allocator())
+		buffer.terminal.render = make([dynamic]byte, context.allocator)
+		buffer.terminal.styles = make([dynamic]console.Style_Run, context.allocator)
 		owned_name, clone_err := strings.clone(name, permanent())
 		if clone_err != nil {
 			delete(buffer.terminal.styles)

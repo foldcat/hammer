@@ -79,33 +79,48 @@ services: platform.Services
 
 // Allocation layout (AGENTS.md §10.5, SPECS.md §17.4):
 //
-//   - `perm` is the permanent arena. Every allocation that lives for the
-//     whole program — logging sink data, config-derived strings, errors
-//     owned by the lifecycle — goes here and is released in one shot at
-//     the end of main.
+//   - `default_app_allocator` returns the regular general-purpose allocator
+//     (`runtime.default_allocator()`), wrapped in `mem.Tracking_Allocator`
+//     when `ODIN_DEBUG` is enabled, and is installed as `context.allocator`
+//     in `app_context()`.
+//   - `perm` is the permanent arena for explicit `permanent()` allocations
+//     that live for the whole program and are released in one shot at the
+//     end of main. Before `init_arenas` succeeds, `permanent()` falls back
+//     to `default_app_allocator()`.
 //   - `temp` is the frame-scratch arena, installed as
 //     `context.temp_allocator`; it is reset at the end of every frame.
 //     Nothing may borrow from it across frames.
-//   - Until `init_arenas` has succeeded, `permanent` returns the panic
-//     allocator: an allocation before arena setup is a loud bug, not a
-//     leak.
 perm: mem_virtual.Arena
 perm_ready := false
 
 temp: mem_virtual.Arena
 
+when ODIN_DEBUG {
+	track: mem.Tracking_Allocator
+	track_ready := false
+}
+
+// default_app_allocator returns the general-purpose allocator used for
+// context.allocator: a tracking allocator in debug builds and
+// runtime.default_allocator() in release builds.
+default_app_allocator :: proc() -> mem.Allocator {
+	when ODIN_DEBUG {
+		if track_ready {
+			return mem.tracking_allocator(&track)
+		}
+	}
+	return runtime.default_allocator()
+}
+
 // permanent returns the allocator for program-lifetime data.
 permanent :: proc() -> mem.Allocator {
 	if !perm_ready {
-		return mem.panic_allocator()
+		return default_app_allocator()
 	}
 	return mem_virtual.arena_allocator(&perm)
 }
 
-// init_arenas reserves the permanent and frame-scratch arenas. It must
-// run before any other app code: `permanent` panics on use until it has
-// succeeded. Failure is fatal and reported with raw writes — formatting
-// would allocate, and the panic allocator is still in force here.
+// init_arenas reserves the permanent and frame-scratch arenas.
 init_arenas :: proc() -> bool {
 	if err := mem_virtual.arena_init_growing(&perm); err != nil {
 		os.write_string(os.stderr, "hammer: fatal: cannot create the permanent arena\n")
@@ -122,12 +137,12 @@ init_arenas :: proc() -> bool {
 }
 
 // app_context returns the context used by main and all Sokol callbacks:
-// default per-thread state, the permanent arena as the default
-// allocator, the frame-scratch arena as the temp allocator, the editor
-// logger, and the panic reporter.
+// default per-thread state, the regular/tracking default allocator, the
+// frame-scratch arena as the temp allocator, the editor logger, and the
+// panic reporter.
 app_context :: proc() -> runtime.Context {
 	ctx := runtime.default_context()
-	ctx.allocator = permanent()
+	ctx.allocator = default_app_allocator()
 	ctx.temp_allocator = mem_virtual.arena_allocator(&temp)
 	logging.install(&ctx)
 	return ctx
@@ -869,7 +884,39 @@ env_flag :: proc(name: string) -> bool {
 	return value != "" && value != "0" && value != "false"
 }
 
+when ODIN_DEBUG {
+	// report_leaks prints exit-time allocation statistics to stderr. It runs
+	// after logging shutdown and arena teardown using runtime.default_context().
+	report_leaks :: proc(t: ^mem.Tracking_Allocator) {
+		if len(t.allocation_map) > 0 {
+			fmt.eprintf("=== %v allocations not freed: ===\n", len(t.allocation_map))
+			for _, entry in t.allocation_map {
+				fmt.eprintf("- %v bytes @ %v\n", entry.size, entry.location)
+			}
+		}
+		if len(t.bad_free_array) > 0 {
+			fmt.eprintf("=== %v incorrect frees: ===\n", len(t.bad_free_array))
+			for entry in t.bad_free_array {
+				fmt.eprintf("- %p @ %v\n", entry.memory, entry.location)
+			}
+		}
+	}
+}
+
 main :: proc() {
+	when ODIN_DEBUG {
+		mem.tracking_allocator_init(&track, runtime.default_allocator(), runtime.default_allocator())
+		track_ready = true
+		defer {
+			context = runtime.default_context()
+			track_ready = false
+			mem.tracking_allocator_destroy(&track)
+		}
+		defer {
+			context = runtime.default_context()
+			report_leaks(&track)
+		}
+	}
 	if !init_arenas() {
 		os.exit(1)
 	}

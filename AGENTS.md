@@ -65,7 +65,9 @@ commit/push unless asked. Do not stash user changes automatically. Do
 not discard user modifications. Recursive deletion requires a resolved
 path, confirmed containment, and a narrow allowlist.
 
-**Allocators.** Favor custom arenas over `context.allocator`.
+**Allocators.** Favor custom arenas over `context.allocator`. You are 
+to explicitly pass allocators instead of allowing implicit allocation
+through context.
 Use arena allocators or other custom allocators such as pools. Ensure that
 `free_all` MUST be called at some point. Note that virtual arenas does not
 support individual deletion, only `free_all`. Also note that `context.temp_allocator`
